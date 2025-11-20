@@ -1,0 +1,7 @@
+order_id,customer,sku,qty_bags,bag_weight_kg,order_date,desired_delivery_date,status
+SO0001,Dealer A,FG_50KG_OPC,2000,500,2025-11-19,2025-11-21,new
+SO0002,Dealer B,FG_50KG_OPC,800,50,2025-11-19,2025-11-26,new
+SO0003,Dealer A,FG_50KG_OPC,2000,500,2025-11-19,2025-11-21,new
+SO0004,Dealer B,FG_50KG_OPC,800,50,2025-11-19,2025-11-26,new
+SO0005,Dealer A,FG_50KG_OPC,2000,500,2025-11-19,2025-11-21,new
+SO0006,Dealer B,FG_50KG_OPC,800,50,2025-11-19,2025-11-26,new

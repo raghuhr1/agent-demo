@@ -1,0 +1,5 @@
+item_id,item_name,material_type,unit,quantity_on_hand,quantity_reserved,location,batch,expiry
+RM_LIM,Limestone,raw,tonne,100,200,QuarryA,,
+RM_CLAY,Clay/Shale,raw,tonne,100,50,QuarryB,,
+RM_GYP,Gypsum,raw,tonne,120,10,StoreY,,
+FG_50KG_OPC,OPC 50kg Bag,finished,bag,0,300,WH1,batch-20251101,

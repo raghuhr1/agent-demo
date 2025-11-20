@@ -1,0 +1,4 @@
+vendor_id,vendor_name,material,unit_price,lead_time_days,max_supply_per_week,preferred
+V001,QuarryOne,Limestone,3.5,5,2000,yes
+V002,ClayCo,Clay/Shale,8.0,7,1000,no
+V003,GypSupply,Gypsum,120.0,10,200,no
