@@ -101,6 +101,8 @@ def safe_read_csv(path):
 def safe_write_csv(df, path):
     with file_lock:
         df.to_csv(path, index=False)
+    # Clear cache to ensure fresh data on next load
+    clear_cache()
 
 # ---------------- Cached loaders ----------------
 @st.cache_data
@@ -130,6 +132,10 @@ def load_trucks():
 @st.cache_data
 def load_agent_log():
     return safe_read_csv(AGENT_LOG)
+
+def clear_cache():
+    """Clear Streamlit cache to refresh data after updates."""
+    st.cache_data.clear()
 
 def append_agent_log(action, details):
     row = {'timestamp': datetime.now().isoformat(), 'action': action, 'details': str(details)}
@@ -188,15 +194,23 @@ def init_local_llm(model_path=None):
 
 def generate_nl_response(prompt, max_tokens=256):
     if LLM_INSTANCE is None:
-        return "Local LLM not initialized."
+        return "Local LLM not initialized. Please initialize a model first."
     try:
         if LLM_ENGINE == 'llama_cpp':
             out = LLM_INSTANCE(prompt=prompt, max_tokens=max_tokens)
-            return out.get('choices', [{}])[0].get('text', '').strip()
+            response = out.get('choices', [{}])[0].get('text', '').strip()
+            if not response:
+                return "[LLM returned empty response]"
+            return response
         elif LLM_ENGINE == 'gpt4all':
-            return LLM_INSTANCE.generate(prompt, max_tokens=max_tokens)
+            response = LLM_INSTANCE.generate(prompt, max_tokens=max_tokens)
+            if not response:
+                return "[LLM returned empty response]"
+            return response
+        else:
+            return "LLM engine not recognized."
     except Exception as e:
-        return f"LLM error: {e}"
+        return f"LLM error: {str(e)}"
 
 # ---------------- Core utilities ----------------
 def bags_to_tonnes(qty_bags, bag_weight_kg):
@@ -408,7 +422,7 @@ def agent_plan_actions(plan_results):
     return {'po_list': po_list}
 
 def agent_execute_actions(actions, auto_save=True):
-    if not actions['po_list']:
+    if not actions.get('po_list') or len(actions['po_list']) == 0:
         append_agent_log('agent_no_action', 'No PO required this cycle')
         return {'saved':0}
     pos_df = load_pos()
@@ -447,7 +461,7 @@ def agent_loop_run(interval_seconds=30, max_iterations=0, use_llm=False):
 
 # ---------------- Streamlit UI ----------------
 st.set_page_config(page_title='CementOps Agent (Standalone)', layout='wide')
-st.title('CementOps — Standalone Agent (No SMTP)')
+st.title('CementOps — Standalone Agent ')
 
 # Load current data for display
 inv_df = load_inventory()
@@ -492,7 +506,7 @@ if col2.button('Stop Agent'):
     st.sidebar.info('Stop signal sent; agent will stop after current cycle')
 
 # Main Tabs
-tabs = st.tabs(['Dashboard','Inventory','Orders','Procurement (POs)','Transport','Agent Log','LLM Playground','Settings'])
+tabs = st.tabs(['Dashboard','Inventory','Orders','Procurement (POs)','Transport','Agent Log','LLM Playground','Settings','Data Upload'])
 
 with tabs[0]:
     st.header('Dashboard')
@@ -573,4 +587,35 @@ with tabs[7]:
 - For production use: replace CSV with a proper DB, secure credentials, and add vendor APIs.\
 ''')
 
-# End of file
+with tabs[8]:
+    st.header("Upload CSV Data Files")
+
+    st.markdown("""
+    Use this panel to upload updated CSV files without modifying the main script.
+    Files you can upload:
+    - **inventory.csv**
+    - **vendors.csv**
+    - **orders.csv**
+    - **po_drafts.csv**
+    - **transport.csv**
+    - **trucks.csv**
+    """)
+
+    csv_map = {
+        "Inventory": INVENTORY_CSV,
+        "Vendors": VENDORS_CSV,
+        "Orders": ORDERS_CSV,
+        "PO Drafts": POS_CSV,
+        "Transport": TRANSPORT_CSV,
+        "Trucks": TRUCKS_CSV
+    }
+
+    selected = st.selectbox("Choose file to update", list(csv_map.keys()))
+    uploaded = st.file_uploader(f"Upload new {selected} CSV", type=['csv'])
+
+    if uploaded is not None:
+        df_new = pd.read_csv(uploaded)
+        safe_write_csv(df_new, csv_map[selected])
+        st.success(f"{selected} CSV updated successfully!")
+        st.dataframe(df_new)
+        st.info("Cache cleared - data will refresh on next interaction.")
